@@ -17,7 +17,7 @@ Ej: tick de 100Hz (10ms) y N_MUESTRAS = 3 -> la entrada tiene que estar estable 
 N_MUESTRAS = 1 deja pasar la entrada sin filtrar.
 */
 
-module antirrebote #(
+module antirebote #(
     parameter ANCHO      = 16,
     parameter N_MUESTRAS = 3
 )(

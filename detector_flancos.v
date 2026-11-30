@@ -11,7 +11,7 @@ ANCHO es la cantidad de senales que se vigilan a la vez (un bus completo con un 
 Con en = 1'b1 muestrea en cada clock. El pulso sale registrado (1 ciclo despues del flanco).
 */
 
-module detector_flanco #(
+module detector_flancos #(
     parameter ANCHO = 1,
     parameter MODO  = 0
 )(

@@ -1,4 +1,4 @@
-module registrosEntrada(
+module registros_entrada(
     input wire        clk,
     input wire        rst,
     input wire        operador_clear,

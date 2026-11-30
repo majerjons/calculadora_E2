@@ -25,7 +25,7 @@ Con dos teclas en el mismo ciclo se da prioridad al digito mas bajo. (esto es un
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 */
 
-module decodificador (
+module decoder_teclado (
     input  wire        HFOSC,
     input  wire        rst,
     input  wire [15:0] tecla_apretada,

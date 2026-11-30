@@ -8,7 +8,6 @@ module fsm (
     input wire         operador_clear,
     input wire         operador_igual,
     input wire         operador_digito,
-    input wire[3:0]    digito,
 
     output reg[1:0]    estado_display,
     output reg[1:0]    cant_dig_mostrar,
@@ -34,7 +33,7 @@ module fsm (
     reg [2:0] cant_dig = 3'b000; // inicializo
     reg rst_contador_ciclos = 1'b0;
 
-    pulso_6to_ciclo u_pulso_6to_ciclo(.clk(clk), .rst(rst_contador_ciclos), .senal(pulso_dato_disp));
+    pulso_5to_ciclo u_pulso_5to_ciclo(.clk(clk), .rst(rst_contador_ciclos), .senal(pulso_dato_disp));
     /* Contando como "ciclo 1" al ciclo en el que le mando un pulso por rst, me manda un pulso (de un
    ciclo) por senal en el "ciclo 5" */
 
@@ -46,6 +45,7 @@ module fsm (
             operador <= 1'b0;
             rst_contador_ciclos <= 1'b0;
             cant_dig <= 3'b0;
+            estadoActual <= 3'b000;
         end
 
         //si estoy en la transicion de cualquier estado a ESP_OP1...
@@ -148,8 +148,8 @@ module fsm (
         else if (estadoActual == ESP_OP2 || estadoActual == ESP_IGUAL ) estado_display = 2'b01;
         else estado_display = 2'b10;
 
-        if(cant_dig) cant_dig_mostrar = cant_dig - 3'b001;
-        else cant_dig_mostrar = 3'b000;
+        if(cant_dig) cant_dig_mostrar = cant_dig - 2'b01;
+        else cant_dig_mostrar = 2'b00;
     end
 
 endmodule
@@ -159,19 +159,19 @@ endmodule
 
 
 
-module pulso_6to_ciclo (
+module pulso_5to_ciclo (
   input  wire clk,
   input  wire rst,
   output wire senal
 );
-    reg [2:0] count = 3'd6; // si lo inicializo en cero me manda un pulso fantasma cuando arranca el programa
+    reg [2:0] count = 3'd5; // si lo inicializo en cero me manda un pulso fantasma cuando arranca el programa
 
     always @(posedge clk) begin
         if (rst)    count <= 0;
-        else if (count != 6) count <= count + 1'b1; 
+        else if (count != 5) count <= count + 1'b1; 
         /* llega a 5 (el 6to ciclo) y no a 4 porque si lo dejo en 4, la señal queda prendida en vez de
         mandar un pulso */
     end
 
-    assign senal = (count == 5); // de 0 a 4 hay 5 ciclos
+    assign senal = (count == 4); // de 0 a 4 hay 5 ciclos
 endmodule

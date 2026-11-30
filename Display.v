@@ -68,18 +68,15 @@ module transmisor_serie (
         output clk_disp
 );
 
-reg [4:0] count=4'b0000;
+reg [4:0] count=5'b0000;
 reg run =0 ;
-reg [15:0] disp_word_mem;
+reg [15:0] disp_word_mem = 0;
 reg flag =0;
 wire tick_disp;
 clock_transmisor cl (.reset(reset), .clk(clk), .clk_disp(clk_disp));
-detec_flanco negedge1 (.clk(clk), .clk_disp(clk_disp), .n_egedge(tick_disp));
+detec_flanco negedge1 (.reset (reset), .clk(clk), .clk_disp(clk_disp), .n_egedge(tick_disp));
 
-always@(negedge clk)begin
-
-    if (input_en)begin
-    end
+always@(posedge clk)begin
 
     if (reset ==1)begin 
         output_en <= 1'b0;
@@ -87,9 +84,10 @@ always@(negedge clk)begin
         count <= 0;
         run<=0;
         flag <=0;
+        disp_word_mem <= 16'hFFFF;
     end
     else if (input_en && !run && !flag) begin // aca me esta 
-        flag =1;
+        flag <=1;
         disp_word_mem <= disp_word;
     end
     else if((flag||run) & tick_disp)begin
@@ -173,21 +171,26 @@ wire [15:0] num_format_out;
 // tengo que flippear y debe quedar
 // 12 13 14 15 8 9 10 11 4 5 6 7 0 1 2 3
 
-assign num_format_out = {a[12],a[13],a[14],a[15],
-                         a[8], a[9], a[10], a[11],
-                         a[4], a[5], a[6], a[7],
-                         a[0], a[1], a[2], a[3]};
+assign num_format_out = a;
 
-always@(negedge clk) begin  // Llena con ceros los números no usados
-        if (cantidad == 2'b11)   num_format <= num_format_out;
+always@(posedge clk) begin  // Llena con ceros los números no usados
+        if (cantidad == 2'b11)   num_format <= {num_format_out[3:0],
+                       num_format_out[7:4],
+                       num_format_out[11:8],
+                       num_format_out[15:12]};
 
-                else if  (cantidad == 2'b00) num_format <= { 4'hF, 4'hF, 4'hF, num_format_out[3:0]};
-                else if (cantidad == 2'b01)  num_format <= { 4'hF, 4'hF, num_format_out[7:0]};
-                else if (cantidad == 2'b10)  num_format <= { 4'hF, num_format_out[11:0]};
+
+                else if  (cantidad == 2'b00) num_format <=  {num_format_out[3:0],
+                       12'hFFF};
+                else if (cantidad == 2'b01)  num_format <= {num_format_out[3:0],
+                       num_format_out[7:4],
+                       8'hFF};
+                else if (cantidad == 2'b10)  num_format <= {num_format_out[3:0],
+                       num_format_out[7:4],
+                       num_format_out[11:8],
+                       4'hF};
                 else num_format <= 16'hFFFF;
 end
-
-
 
 endmodule
 
@@ -200,22 +203,27 @@ endmodule
 *********************************************************************/
 
 
-// Crea un clock a partir de un clock de 48Mhz
+// Crea un clock de 10Khz
+
+/*
+12 MHz --> 599, 5999
+6 MHz --> 299, 2999
+*/
 module clock_transmisor (input reset, input clk, output clk_disp);
 
 reg [14:0]cont =0;
 reg clkint =0;
 assign clk_disp = clkint;
 
-always @(negedge clk) begin
+always @(posedge clk) begin
 
         if(reset==1)begin
         cont <= 0;
         clkint <=0;
         end
-        else if (cont == 2399)begin  
-        // 2399 --> 10k
-        // 23999 --> 1k
+        else if (cont == 299)begin  
+        // 599 --> 10k
+        // 5999 --> 1k
         cont <= 0;
         clkint <=~ clkint;
         end
@@ -232,7 +240,7 @@ endmodule
                       Detector de flancos
 *********************************************************************/
 
-module detec_flanco (input clk, input clk_disp, output n_egedge);
+module detec_flanco (input reset, input clk, input clk_disp, output n_egedge);
 
 reg var_1 =0;
 reg var_2 =0;
@@ -240,12 +248,21 @@ reg var_2 =0;
 reg result =0;
 assign n_egedge = result;
 
-always @(negedge clk)begin
+always @(posedge clk)begin
+
+if(reset == 1)begin
+
+ var_1 <= 0;
+ var_2<=0;
+ result <=0;
+end
+else begin
 
 var_1 <= clk_disp;
 var_2 <= var_1;
 
 result <= (var_1 ^ var_2) & (var_2 == 1);
+end 
 
 end
 

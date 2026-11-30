@@ -19,13 +19,10 @@ module top (
     output wire gpio_13,
     output wire gpio_21
 );
-
-    //variables globales; el clock de 48MHz y el rst
     wire HFOSC;
 
     ////////////////////////////////////////////////////////////////////
     //LOGICA DE RST
-     wire HFOSC;
 
     //Logica del rst para comenzar el sistema (lo hice con initial y eso esta mal, funca en pocas fpgas)
 
@@ -52,13 +49,13 @@ module top (
             rst     <= 1'b0;
         end
     end
-    
+
 
     //////////////////////////////////////////////////////////////////////////////////////////////////////
     // CLOCK Y TICKS
     //instancio al oscilador interno, no es un clock, me toca craftearlo
     SB_HFOSC #(
-        .CLKHF_DIV("0b01")   // 0b00 = 48MHz, 0b01 = 24MHz, 0b10 = 12MHz, 0b11 = 6MHz
+        .CLKHF_DIV("0b11")   // 0b00 = 48MHz, 0b01 = 24MHz, 0b10 = 12MHz, 0b11 = 6MHz
     ) u_SB_HFOSC (
         .CLKHFPU (1'b1),    //es el prendido del oscilador
         .CLKHFEN (1'b1),    //es el enable
@@ -72,7 +69,7 @@ module top (
 
     //Para cambiar la frecuencia de un tick se modifica el parameter
     ticks #(
-        .F_IN            (48_000_000),
+        .F_IN            (6_000_000),
         .F_TICK_REFRESCO_DISP  (1_000), // 1 KHz
         .F_TICK_BARRIDO  (1_000),
         .F_TICK_ANTIREB  (100)
@@ -120,7 +117,7 @@ module top (
     );
 
     //antirrebote: una tecla es "estable" si cambia durante N_MUESTRAS muestras seguidas (a 100Hz, 3 = 20 a 30ms)
-    antirrebote #(.ANCHO(16), .N_MUESTRAS(3)) u_antirrebote (
+    antirebote #(.ANCHO(16), .N_MUESTRAS(3)) u_antirebote (
         .HFOSC   (HFOSC),
         .rst     (rst),
         .en      (tick_anti_rebote),
@@ -129,7 +126,7 @@ module top (
     );
 
     //detector de flanco ascendente: 1 pulso por cada pulsacion, sin importar cuanto la mantenga apretada
-    detector_flanco #(.ANCHO(16), .MODO(0)) u_flanco (
+    detector_flancos #(.ANCHO(16), .MODO(0)) u_flanco (
         .HFOSC (HFOSC),
         .rst   (rst),
         .en    (1'b1),
@@ -149,7 +146,7 @@ module top (
     los defino como wires porque ya están sincronizados con HFOSC, no hace falta que los sincronice
     */
 
-    decodificador u_decodificador (
+    decoder_teclado u_decoder_teclado (
         .HFOSC           (HFOSC),
         .rst             (rst),
         .tecla_apretada  (tecla_apretada),     // sale del detector_flanco
@@ -168,7 +165,7 @@ module top (
 
     wire[1:0] estado_display, opN, cant_dig_mostrar;
     wire[15:0] op1, op2, result;
-    wire operador, pulso_dato_disp, clear_input_regs;
+    wire operador, pulso_dato_disp;
 
     fsm u_fsm (
         .clk(HFOSC),
@@ -178,7 +175,6 @@ module top (
         .operador_clear(operador_clear),
         .operador_igual(operador_igual),
         .operador_digito(operador_digito),
-        .digito(digito),
 
         .estado_display(estado_display),
         .cant_dig_mostrar(cant_dig_mostrar),
@@ -187,7 +183,7 @@ module top (
         .pulso_dato_disp(pulso_dato_disp)
     );
     
-    registrosEntrada u_registrosEntrada (
+    registros_entrada u_registros_entrada (
         .clk(HFOSC),
         .rst(rst),
         .operador_clear(operador_clear),
