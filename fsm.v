@@ -68,8 +68,14 @@ module fsm (
             rst_contador_ciclos <= 1'b1;
             cant_dig <= 3'b100; 
         end
-        else if (operador_suma) operador <= 1'b1; //entre la suma y la resta, priorizo la suma arbitrariamente
-        else if (operador_resta) operador <= 1'b0;
+        else if (operador_suma && estadoActual != MOSTRAR_RESUL) operador <= 1'b1; //entre la suma y la resta, priorizo la suma (arbitrariamente)
+        else if (operador_resta && estadoActual != MOSTRAR_RESUL) operador <= 1'b0;
+        /*
+        lo de "!= MOSTRAR RESUL" es para que el operador no pueda cambiar mientras muestro el 
+        resultado --> no cambia la cuenta ni el registro "result" a la salida de la alu mientras
+        muestro el resultado --> el led de overflow no cambia aunque ingrese otro operador mientras 
+        muestro el resultado
+        */
 
     end
 

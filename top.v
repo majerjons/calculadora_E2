@@ -17,7 +17,8 @@ module top (
     output wire gpio_18,
     output wire gpio_19,
     output wire gpio_13,
-    output wire gpio_21
+    output wire gpio_21,
+    output wire gpio_12
 );
     wire HFOSC;
 
@@ -165,7 +166,7 @@ module top (
 
     wire[1:0] estado_display, opN, cant_dig_mostrar;
     wire[15:0] op1, op2, result;
-    wire operador, pulso_dato_disp;
+    wire operador, pulso_dato_disp, led_overflow;
 
     fsm u_fsm (
         .clk(HFOSC),
@@ -201,7 +202,7 @@ module top (
         .op_sel(operador),
         
         .result(result),
-        .carry_out()
+        .carry_out(led_overflow)
     );
 
     
@@ -238,6 +239,7 @@ module top (
     assign gpio_19 = DataEn_disp;
     assign gpio_13 = DataIn_disp;
     assign gpio_21 = tick_refresco_disp;
+    assign gpio_12 = led_overflow && (estado_display == 2'b10);
 
 
     /*
@@ -246,5 +248,6 @@ module top (
     - DataEn_disp --> en
     - DataIn_disp --> datos
     - tick_refresco_disp --> clk refreco display
+    - led_overflow --> ... pulldown!! resistencia externa
     */
 endmodule
