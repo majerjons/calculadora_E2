@@ -31,47 +31,72 @@ module decoder_teclado (
     input  wire [15:0] tecla_apretada,
     output wire        operador_suma,
     output wire        operador_resta,
-    output wire        operador_igual,
     output wire        operador_clear,
+    output wire        operador_igual,
     output wire        operador_digito,
     output reg  [3:0]  digito
 );
 
-    assign operador_suma  = tecla_apretada[12];   // A
-    assign operador_resta = tecla_apretada[13];   // B
-    assign operador_igual = tecla_apretada[15];   // D
-    assign operador_clear = tecla_apretada[14];    // C
+    // Mapeo de dígitos según Bit = 4*columna + fila (sin incluir [3]='*' ni [11]='#')
+    wire hay_digito = tecla_apretada[0] | tecla_apretada[1] | tecla_apretada[2]  |
+                      tecla_apretada[4] | tecla_apretada[5] | tecla_apretada[6]  |
+                      tecla_apretada[7] | tecla_apretada[8] | tecla_apretada[9]  |
+                      tecla_apretada[10];
 
-    //digitos: bit = 4*columna + fila. Se ponen en 1 durante un ciclo de HFOSC cuando se aprieta la tecla
-    wire t1 = tecla_apretada[0];
-    wire t4 = tecla_apretada[1];
-    wire t7 = tecla_apretada[2];
-    wire t2 = tecla_apretada[4];
-    wire t5 = tecla_apretada[5];
-    wire t8 = tecla_apretada[6];
-    wire t0 = tecla_apretada[7];
-    wire t3 = tecla_apretada[8];
-    wire t6 = tecla_apretada[9];
-    wire t9 = tecla_apretada[10];
+    // Pulso de 1 ciclo para dígito (priorizando menor índice)
+    reg operador_digito_r;
+    assign operador_digito = operador_digito_r;
 
-    assign operador_digito = t0 | t1 | t2 | t3 | t4 | t5 | t6 | t7 | t8 | t9; //si se apreto algun digito vale 1
-
-    //Al apretarse un digito, oeprador_digito = 1 y busco cual esta apretado asi lo asigno
     always @(posedge HFOSC) begin
-        if (rst) digito <= 4'd0;
-        else if (operador_digito) begin
-            if      (t0) digito <= 4'd0;
-            else if (t1) digito <= 4'd1;
-            else if (t2) digito <= 4'd2;
-            else if (t3) digito <= 4'd3;
-            else if (t4) digito <= 4'd4;
-            else if (t5) digito <= 4'd5;
-            else if (t6) digito <= 4'd6;
-            else if (t7) digito <= 4'd7;
-            else if (t8) digito <= 4'd8;
-            else         digito <= 4'd9;
+        if (rst) begin
+            operador_digito_r <= 1'b0;
+            digito            <= 4'd0;
+        end else if (hay_digito) begin
+            operador_digito_r <= 1'b1;
+            if      (tecla_apretada[0])  digito <= 4'd1;
+            else if (tecla_apretada[1])  digito <= 4'd4;
+            else if (tecla_apretada[2])  digito <= 4'd7;
+            else if (tecla_apretada[4])  digito <= 4'd2;
+            else if (tecla_apretada[5])  digito <= 4'd5;
+            else if (tecla_apretada[6])  digito <= 4'd8;
+            else if (tecla_apretada[7])  digito <= 4'd0;
+            else if (tecla_apretada[8])  digito <= 4'd3;
+            else if (tecla_apretada[9])  digito <= 4'd6;
+            else                         digito <= 4'd9; // tecla_apretada[10]
+        end else begin
+            operador_digito_r <= 1'b0;
+        end
+    end
+
+    // Operadores con prioridad por menor índice (12 > 13 > 14 > 15) y sin disparar junto con dígito
+    reg operador_suma_r;
+    reg operador_resta_r;
+    reg operador_clear_r;
+    reg operador_igual_r;
+
+    assign operador_suma  = operador_suma_r;
+    assign operador_resta = operador_resta_r;
+    assign operador_clear = operador_clear_r;
+    assign operador_igual = operador_igual_r;
+
+    always @(posedge HFOSC) begin
+        if (rst) begin
+            operador_suma_r  <= 1'b0;
+            operador_resta_r <= 1'b0;
+            operador_clear_r <= 1'b0;
+            operador_igual_r <= 1'b0;
+        end else if (tecla_apretada[12] | tecla_apretada[13] | tecla_apretada[14] | tecla_apretada[15]) begin
+            if      (!hay_digito && !operador_digito_r && tecla_apretada[12]) operador_suma_r  <= 1'b1; // A
+            else if (!hay_digito && !operador_digito_r && tecla_apretada[13]) operador_resta_r <= 1'b1; // B
+            else if (!hay_digito && !operador_digito_r && tecla_apretada[14]) operador_clear_r <= 1'b1; // C
+            else if (!hay_digito && !operador_digito_r && tecla_apretada[15]) operador_igual_r <= 1'b1; // D
+        end
+        else begin
+            operador_suma_r  <= 1'b0;
+            operador_resta_r <= 1'b0;
+            operador_clear_r <= 1'b0;
+            operador_igual_r <= 1'b0;
         end
     end
 
 endmodule
-
